@@ -1,28 +1,57 @@
+import { PasswordItemType } from '@/src/utils/password-item';
 import { Feather } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import useStorage from '../../hooks/useStorage';
 
 export function ModalPassword({ password = '', handleClose = () => { } }) {
     const { saveItem } = useStorage();
     const [showInfo, setShowInfo] = useState(false);
     const [showSave, setShowSave] = useState(false);
+    const [copiedPassword, setCopiedPassword] = useState(false);
+    const [passwordName, setPasswordName] = useState('');
 
     async function handleCopyPassword() {
         await Clipboard.setStringAsync(password);
-        setShowInfo(true);
-        await saveItem('@pass', password);
+        setCopiedPassword(true);
+
+        const passwordItem: PasswordItemType = {
+            id: '',
+            name: '',
+            password
+        };
+
+        await saveItem('@pass', passwordItem);
 
         setTimeout(() => {
-            setShowInfo(false);
-            handleClose();
-        }, 3000);
+            setCopiedPassword(false);
+        }, 1500);
     }
 
     async function savePassword() {
-        await saveItem('@pass', password);
+        const passwordItem: PasswordItemType = {
+            id: '',
+            name: '',
+            password
+        };
+
+        await saveItem('@pass', passwordItem);
         setShowSave(true);
+    }
+
+    async function handleConfirmSave() {
+        if (!passwordName.trim()) return;
+
+        await saveItem('@pass', {
+            id: Date.now().toString(),
+            name: passwordName,
+            password,
+        });
+
+        setPasswordName('');
+        setShowSave(false);
+        handleClose();
     }
 
     return (
@@ -40,9 +69,9 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
                         <Text style={styles.text}>{password}</Text>
                         <TouchableOpacity onPress={handleCopyPassword} style={styles.copyButton}>
                             <Feather
-                                name={'copy'}
+                                name={copiedPassword ? 'check' : 'copy'}
                                 size={22}
-                                color='#FFF'
+                                color={copiedPassword ? '#22c55e' : '#FFF'}
                             />
                         </TouchableOpacity>
                     </Pressable>
@@ -52,29 +81,17 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
                         <Text style={styles.buttonText}>Voltar</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={[styles.button, styles.buttonSave]} onPress={savePassword}>
+                    {/* <TouchableOpacity style={[styles.button, styles.buttonSave]} onPress={savePassword}>
+                        <Text style={styles.buttonSaveText}>Salvar senha</Text>
+                    </TouchableOpacity> */}
+                    <TouchableOpacity
+                        style={[styles.button, styles.buttonSave]}
+                        onPress={() => setShowSave(true)}
+                    >
                         <Text style={styles.buttonSaveText}>Salvar senha</Text>
                     </TouchableOpacity>
                 </View>
             </View>
-            <Modal
-                transparent
-                animationType="fade"
-                visible={showSave}
-                onRequestClose={() => setShowSave(false)}
-            >
-                <View style={styles.modalBackground}>
-                    <View style={styles.modalBox}>
-                        <Text style={styles.modalText}>{'Senha salva com sucesso.'}</Text>
-                        <TouchableOpacity
-                            style={styles.modalButtonInfo}
-                            onPress={() => setShowSave(false)}
-                        >
-                            <Text style={styles.modalButtonText}>OK</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Modal>
             <Modal
                 transparent
                 animationType="fade"
@@ -83,6 +100,32 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
                 <View style={styles.modalBackground}>
                     <View style={styles.modalBox}>
                         <Text style={styles.modalTextInfo}>{'Senha copiada com sucesso.'}</Text>
+                    </View>
+                </View>
+            </Modal>
+            <Modal
+                transparent
+                animationType="fade"
+                visible={showSave}
+                onRequestClose={() => setShowSave(false)}
+            >
+                <View style={styles.modalBackground}>
+                    <View style={styles.modalBox}>
+                        <Text style={styles.modalText}>Nome da senha</Text>
+
+                        <TextInput
+                            style={styles.input}
+                            placeholder="Ex: Gmail, Banco, Trabalho..."
+                            value={passwordName}
+                            onChangeText={setPasswordName}
+                        />
+
+                        <TouchableOpacity
+                            style={styles.modalButtonInfo}
+                            onPress={handleConfirmSave}
+                        >
+                            <Text style={styles.modalButtonText}>Salvar</Text>
+                        </TouchableOpacity>
                     </View>
                 </View>
             </Modal>
@@ -205,4 +248,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginLeft: 10,
     },
+    input: {
+        width: '100%',
+        borderWidth: 1,
+        borderColor: '#ccc',
+        borderRadius: 6,
+        padding: 10,
+        marginBottom: 12,
+    }
 });

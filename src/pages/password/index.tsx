@@ -1,4 +1,5 @@
 import useStorage from '@/src/hooks/useStorage';
+import { PasswordItemType } from '@/src/utils/password-item';
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -8,23 +9,23 @@ import { PasswordItem } from './components/passwordItem';
 export function Passwords() {
     const { getItem, removeItem } = useStorage();
     const [listPasswords, setListPasswords] = useState([]);
-    const focused = useIsFocused();
+    const isFocused = useIsFocused();
 
     async function loadPasswords() {
         const passwords = await getItem('@pass');
         setListPasswords(passwords);
     }
 
-    async function handleDeletePassword(item: string) {
-        setListPasswords(await removeItem('@pass', item));
+    async function handleDeletePassword(item: PasswordItemType) {
+        setListPasswords(await removeItem('@pass', item.id));
     }
 
     useEffect(() => {
         loadPasswords();
-    }, [focused]);
+    }, [isFocused]);
 
     return (
-        <SafeAreaView style={{ flex: 1}}>
+        <SafeAreaView style={{ flex: 1 }}>
             <View style={styles.header}>
                 <Text style={styles.title}>Minhas senhas</Text>
             </View>
@@ -32,8 +33,18 @@ export function Passwords() {
                 <FlatList
                     style={styles.list}
                     data={listPasswords}
-                    keyExtractor={(item) => String(item)}
-                    renderItem={({item}) => <PasswordItem data={item} removePassword={() => handleDeletePassword(item)}/>}
+                    keyExtractor={(item: PasswordItemType) => item.id}
+                    renderItem={({ item }) =>
+                        <PasswordItem
+                            data={item}
+                            onRemove={() => handleDeletePassword(item)}
+                        />
+                    }
+                    ListEmptyComponent={
+                        <Text style={styles.empty}>
+                            Nenhuma senha salva
+                        </Text>
+                    }
                 />
             </View>
         </SafeAreaView>
@@ -61,5 +72,10 @@ const styles = StyleSheet.create({
     list: {
         flex: 1,
         paddingTop: 14,
-    }
+    },
+    empty: {
+        textAlign: 'center',
+        marginTop: 40,
+        color: '#666',
+    },
 });

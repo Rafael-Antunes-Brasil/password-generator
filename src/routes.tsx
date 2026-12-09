@@ -12,8 +12,9 @@ export function Routes() {
                 name='home'
                 component={Home}
                 options={{
-                    tabBarShowLabel: false,
+                    // tabBarShowLabel: false,
                     headerShown: false,
+                    tabBarLabel: 'Início',
                     tabBarIcon: ({ focused, size, color }) => {
                         return <Ionicons
                             size={size}
@@ -27,7 +28,8 @@ export function Routes() {
                 name='passwords'
                 component={Passwords}
                 options={{
-                    tabBarShowLabel: false,
+                    // tabBarShowLabel: false,
+                    tabBarLabel: 'Senhas',
                     headerShown: false,
                     tabBarIcon: ({ focused, size, color }) => {
                         return <Ionicons

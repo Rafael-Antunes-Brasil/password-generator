@@ -17,6 +17,13 @@ export function Home() {
       password += charset.charAt(Math.floor(Math.random() * charset.length));
     }
 
+    // const array = new Uint32Array(size);
+    // window.crypto.getRandomValues(array);
+
+    // for (let i = 0; i < size; i++) {
+    //   password += charset[array[i] % charset.length];
+    // }
+
     setPasswordValue(password);
     setModalVisible(true);
   }
@@ -49,7 +56,7 @@ export function Home() {
       </TouchableOpacity>
 
       <Modal visible={modalVisible} animationType="fade" transparent={true}>
-        <ModalPassword password={passwordValue} handleClose={ () => setModalVisible(false) }/>
+        <ModalPassword password={passwordValue} handleClose={() => setModalVisible(false)} />
       </Modal>
     </View>
   );
