@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "password-generator",
+    "name": "Gerador de Senhas",
     "slug": "password-generator",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,12 @@
       "barStyle": "light-content"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rafaelantunes.geradordesenhas",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -23,7 +28,9 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.rafaelantunes.geradordesenhas",
+      "versionCode": 1
     },
     "web": {
       "output": "static",
@@ -42,11 +49,13 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "description": "Gere senhas fortes e guarde-as criptografadas no seu celular."
   }
 }

@@ -7,21 +7,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PasswordItem } from './components/passwordItem';
 
 export function Passwords() {
-    const { getItem, removeItem } = useStorage();
-    const [listPasswords, setListPasswords] = useState([]);
+    const { getPasswords, removePassword } = useStorage();
+    const [listPasswords, setListPasswords] = useState<PasswordItemType[]>([]);
     const isFocused = useIsFocused();
 
     async function loadPasswords() {
-        const passwords = await getItem('@pass');
+        const passwords = await getPasswords();
         setListPasswords(passwords);
     }
 
     async function handleDeletePassword(item: PasswordItemType) {
-        setListPasswords(await removeItem('@pass', item.id));
+        setListPasswords(await removePassword(item.id));
     }
 
     useEffect(() => {
-        loadPasswords();
+        if (isFocused) loadPasswords();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isFocused]);
 
     return (
@@ -38,6 +39,7 @@ export function Passwords() {
                         <PasswordItem
                             data={item}
                             onRemove={() => handleDeletePassword(item)}
+                            onUpdated={loadPasswords}
                         />
                     }
                     ListEmptyComponent={

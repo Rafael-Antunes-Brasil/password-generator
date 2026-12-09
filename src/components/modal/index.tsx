@@ -1,4 +1,3 @@
-import { PasswordItemType } from '@/src/utils/password-item';
 import { Feather } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
@@ -6,51 +5,46 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View }
 import useStorage from '../../hooks/useStorage';
 
 export function ModalPassword({ password = '', handleClose = () => { } }) {
-    const { saveItem } = useStorage();
-    const [showInfo, setShowInfo] = useState(false);
+    const { savePassword } = useStorage();
     const [showSave, setShowSave] = useState(false);
     const [copiedPassword, setCopiedPassword] = useState(false);
     const [passwordName, setPasswordName] = useState('');
+    const [saveError, setSaveError] = useState('');
 
+    // Copiar apenas copia: não grava nada. Salvar é feito pelo botão "Salvar senha".
     async function handleCopyPassword() {
         await Clipboard.setStringAsync(password);
         setCopiedPassword(true);
-
-        const passwordItem: PasswordItemType = {
-            id: '',
-            name: '',
-            password
-        };
-
-        await saveItem('@pass', passwordItem);
 
         setTimeout(() => {
             setCopiedPassword(false);
         }, 1500);
     }
 
-    async function savePassword() {
-        const passwordItem: PasswordItemType = {
-            id: '',
-            name: '',
-            password
-        };
-
-        await saveItem('@pass', passwordItem);
-        setShowSave(true);
+    function closeSaveModal() {
+        setPasswordName('');
+        setSaveError('');
+        setShowSave(false);
     }
 
     async function handleConfirmSave() {
-        if (!passwordName.trim()) return;
+        const name = passwordName.trim();
+        if (!name) {
+            setSaveError('Digite um nome para a senha.');
+            return;
+        }
 
-        await saveItem('@pass', {
-            id: Date.now().toString(),
-            name: passwordName,
-            password,
-        });
+        const result = await savePassword(name, password);
+        if (result === 'duplicate') {
+            setSaveError('Essa senha já está salva.');
+            return;
+        }
+        if (result === 'error') {
+            setSaveError('Não foi possível salvar. Tente novamente.');
+            return;
+        }
 
-        setPasswordName('');
-        setShowSave(false);
+        closeSaveModal();
         handleClose();
     }
 
@@ -58,12 +52,6 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
         <View style={styles.container}>
             <View style={styles.content}>
                 <Text style={styles.title}>Senha gerada:</Text>
-                {/* Copiar no clique */}
-                {/* <Pressable style={styles.innerPassword} onLongPress={handleCopyPassword}>
-                    <Text style={styles.text}>{password}</Text>
-                </Pressable> */}
-
-                {/* Copiar no botão */}
                 <View style={styles.passwordContainer}>
                     <Pressable style={styles.innerPassword}>
                         <Text style={styles.text}>{password}</Text>
@@ -81,9 +69,6 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
                         <Text style={styles.buttonText}>Voltar</Text>
                     </TouchableOpacity>
 
-                    {/* <TouchableOpacity style={[styles.button, styles.buttonSave]} onPress={savePassword}>
-                        <Text style={styles.buttonSaveText}>Salvar senha</Text>
-                    </TouchableOpacity> */}
                     <TouchableOpacity
                         style={[styles.button, styles.buttonSave]}
                         onPress={() => setShowSave(true)}
@@ -95,19 +80,8 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
             <Modal
                 transparent
                 animationType="fade"
-                visible={showInfo}
-            >
-                <View style={styles.modalBackground}>
-                    <View style={styles.modalBox}>
-                        <Text style={styles.modalTextInfo}>{'Senha copiada com sucesso.'}</Text>
-                    </View>
-                </View>
-            </Modal>
-            <Modal
-                transparent
-                animationType="fade"
                 visible={showSave}
-                onRequestClose={() => setShowSave(false)}
+                onRequestClose={closeSaveModal}
             >
                 <View style={styles.modalBackground}>
                     <View style={styles.modalBox}>
@@ -117,15 +91,27 @@ export function ModalPassword({ password = '', handleClose = () => { } }) {
                             style={styles.input}
                             placeholder="Ex: Gmail, Banco, Trabalho..."
                             value={passwordName}
-                            onChangeText={setPasswordName}
+                            onChangeText={(text) => {
+                                setPasswordName(text);
+                                setSaveError('');
+                            }}
+                            autoFocus
+                            maxLength={40}
                         />
 
-                        <TouchableOpacity
-                            style={styles.modalButtonInfo}
-                            onPress={handleConfirmSave}
-                        >
-                            <Text style={styles.modalButtonText}>Salvar</Text>
-                        </TouchableOpacity>
+                        {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
+
+                        <View style={styles.modalActions}>
+                            <TouchableOpacity style={styles.modalButtonCancel} onPress={closeSaveModal}>
+                                <Text style={styles.buttonText}>Cancelar</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={styles.modalButtonInfo}
+                                onPress={handleConfirmSave}
+                            >
+                                <Text style={styles.modalButtonText}>Salvar</Text>
+                            </TouchableOpacity>
+                        </View>
                     </View>
                 </View>
             </Modal>
@@ -247,6 +233,22 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         marginLeft: 10,
+    },
+    errorText: {
+        color: '#d11a2a',
+        marginBottom: 8,
+        textAlign: 'center',
+    },
+    modalActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        width: '100%',
+    },
+    modalButtonCancel: {
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        marginTop: 10,
     },
     input: {
         width: '100%',

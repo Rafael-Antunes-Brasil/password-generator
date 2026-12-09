@@ -1,9 +1,36 @@
 import { ModalPassword } from "@/src/components/modal";
 import Slider from "@react-native-community/slider";
+import * as Crypto from "expo-crypto";
 import { useState } from "react";
 import { Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-let charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHJKLMNOPQRSTUVWXYZ1234567890";
+// Sem I, l, O e 0 para evitar caracteres que se confundem ao ler a senha.
+const LETTERS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
+const NUMBERS = "123456789";
+const CHARSET = LETTERS + NUMBERS;
+
+// Gera índices com o gerador criptográfico do sistema (não Math.random),
+// descartando valores que causariam viés no resto da divisão.
+function secureRandomIndex(max: number): number {
+  const limit = 256 - (256 % max);
+  while (true) {
+    const [byte] = Crypto.getRandomBytes(1);
+    if (byte < limit) return byte % max;
+  }
+}
+
+function buildPassword(size: number): string {
+  let password = "";
+  for (let i = 0; i < size; i++) {
+    password += CHARSET[secureRandomIndex(CHARSET.length)];
+  }
+  // Garante pelo menos um número.
+  if (!/[0-9]/.test(password)) {
+    const pos = secureRandomIndex(size);
+    password = password.slice(0, pos) + NUMBERS[secureRandomIndex(NUMBERS.length)] + password.slice(pos + 1);
+  }
+  return password;
+}
 
 export function Home() {
   const [size, setSize] = useState(10);
@@ -11,20 +38,7 @@ export function Home() {
   const [modalVisible, setModalVisible] = useState(false);
 
   function generatePassword() {
-    let password = "";
-
-    for (let i = 0; i < size; i++) {
-      password += charset.charAt(Math.floor(Math.random() * charset.length));
-    }
-
-    // const array = new Uint32Array(size);
-    // window.crypto.getRandomValues(array);
-
-    // for (let i = 0; i < size; i++) {
-    //   password += charset[array[i] % charset.length];
-    // }
-
-    setPasswordValue(password);
+    setPasswordValue(buildPassword(size));
     setModalVisible(true);
   }
 
@@ -55,7 +69,12 @@ export function Home() {
         <Text style={styles.buttonText}>Gerar senha</Text>
       </TouchableOpacity>
 
-      <Modal visible={modalVisible} animationType="fade" transparent={true}>
+      <Modal
+        visible={modalVisible}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setModalVisible(false)}
+      >
         <ModalPassword password={passwordValue} handleClose={() => setModalVisible(false)} />
       </Modal>
     </View>

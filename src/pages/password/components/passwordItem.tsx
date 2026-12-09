@@ -1,6 +1,6 @@
 import { PasswordItemType } from '@/src/utils/password-item';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { EditPasswordModal } from '@/src/pages/editPassword';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -8,10 +8,11 @@ import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'reac
 type Props = {
     data: PasswordItemType;
     onRemove: () => void;
+    onUpdated: () => void;
 };
 
-export function PasswordItem({ data, onRemove }: Props) {
-    const navigation = useNavigation();
+export function PasswordItem({ data, onRemove, onUpdated }: Props) {
+    const [showEdit, setShowEdit] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [copiedPassword, setCopiedPassword] = useState(false);
@@ -28,7 +29,7 @@ export function PasswordItem({ data, onRemove }: Props) {
 
     function handleEdit() {
         setShowMenu(false);
-        // navigation.navigate('editPassword' as never, { password: data } as never);
+        setShowEdit(true);
     }
 
     return (
@@ -43,16 +44,6 @@ export function PasswordItem({ data, onRemove }: Props) {
                     </Text>
                 </View>
                 <View style={styles.actionsContainer}>
-                    {/* <TouchableOpacity
-                        onPress={() => setShowConfirm(true)}
-                        style={styles.iconButton}
-                    >
-                        <Feather
-                            name="trash-2"
-                            size={22}
-                            color="#d11a2a"
-                        />
-                    </TouchableOpacity> */}
                     <TouchableOpacity
                         onPress={handleCopyPassword}
                         style={styles.iconButton}
@@ -84,7 +75,7 @@ export function PasswordItem({ data, onRemove }: Props) {
             </Pressable>
 
             {/* MENU */}
-            <Modal transparent animationType="fade" visible={showMenu}>
+            <Modal transparent animationType="fade" visible={showMenu} onRequestClose={() => setShowMenu(false)}>
                 <Pressable
                     style={styles.menuOverlay}
                     onPress={() => setShowMenu(false)}
@@ -115,10 +106,21 @@ export function PasswordItem({ data, onRemove }: Props) {
             </Modal>
 
 
+            <EditPasswordModal
+                visible={showEdit}
+                item={data}
+                onClose={() => setShowEdit(false)}
+                onSaved={() => {
+                    setShowEdit(false);
+                    onUpdated();
+                }}
+            />
+
             <Modal
                 transparent
                 animationType="fade"
                 visible={showConfirm}
+                onRequestClose={() => setShowConfirm(false)}
             >
                 <View style={styles.modalBackground}>
                     <View style={styles.modalBox}>
